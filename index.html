@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adaptações Montessori</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --leaf:#2D6A4F;--leaf-l:#52B788;--leaf-p:#D8F3DC;
+  --earth:#8B5E3C;--earth-p:#F4EDE4;
+  --sky:#1B4F72;--sky-p:#D6EAF8;
+  --gold:#B7950B;--gold-p:#FEF9E7;
+  --text:#1a1a1a;--muted:#6B6B6B;--border:#E0D9D0;
+  --bg:#FAFAF8;--surface:#FFFFFF;
+  --r:10px;--rl:16px;
+  --body:'DM Sans',sans-serif;--head:'Lora',serif;
+}
+body{font-family:var(--body);background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;height:100vh;overflow:hidden}
+.shell{display:flex;height:100vh}
+
+/* SIDEBAR */
+.sidebar{width:230px;min-width:230px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.brand{padding:1.25rem 1rem 1rem;border-bottom:1px solid var(--border)}
+.brand-row{display:flex;align-items:center;gap:9px;margin-bottom:3px}
+.brand-icon{width:34px;height:34px;background:var(--leaf-p);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.brand-name{font-family:var(--head);font-size:15px;font-weight:600;color:var(--leaf)}
+.brand-sub{font-size:11px;color:var(--muted)}
+.nav{padding:.75rem .5rem;flex:1;overflow-y:auto}
+.nav-s{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;padding:.5rem .6rem .25rem}
+.nav-item{display:flex;align-items:center;gap:8px;padding:.55rem .75rem;border-radius:var(--r);cursor:pointer;color:var(--muted);font-size:13px;transition:all .15s;margin-bottom:2px}
+.nav-item:hover{background:var(--leaf-p);color:var(--leaf)}
+.nav-item.active{background:var(--leaf-p);color:var(--leaf);font-weight:500}
+.nav-icon{font-size:14px;width:18px;text-align:center}
+.nav-count{margin-left:auto;background:var(--leaf-p);color:var(--leaf);font-size:10px;padding:2px 6px;border-radius:20px;font-weight:600;min-width:20px;text-align:center}
+.prof-area{padding:.75rem 1rem;border-top:1px solid var(--border)}
+.prof-label{font-size:10px;color:var(--muted);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.prof-input{width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--bg);font-family:var(--body);color:var(--text)}
+.prof-input:focus{outline:none;border-color:var(--leaf-l)}
+.sync-status{font-size:11px;margin-top:6px;display:flex;align-items:center;gap:5px}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#ccc;flex-shrink:0}
+.sync-dot.ok{background:var(--leaf-l)}
+.sync-dot.err{background:#E53E3E}
+.sync-dot.loading{background:#F6AD55;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{padding:.85rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:var(--surface)}
+.topbar-title{font-family:var(--head);font-size:18px;font-weight:600;flex:1}
+.topbar-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.content{flex:1;overflow-y:auto;padding:1.5rem}
+
+/* PANELS */
+.panel{display:none}.panel.active{display:block}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:1.25rem;margin-bottom:1rem}
+.card-title{font-family:var(--head);font-size:15px;font-weight:600;margin-bottom:1rem}
+
+/* FORM */
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.fgroup{display:flex;flex-direction:column;gap:5px}
+.fgroup.s2{grid-column:1/-1}
+label{font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+input,select,textarea{padding:8px 11px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--bg);color:var(--text);font-family:var(--body);transition:border-color .15s;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--leaf-l);background:var(--surface)}
+textarea{resize:vertical;min-height:76px}
+
+/* LAUDOS */
+.tags-wrap{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;min-height:42px;cursor:pointer;background:var(--bg);transition:border-color .15s}
+.tags-wrap:hover{border-color:var(--leaf-l)}
+.ltag{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:500;display:flex;align-items:center;gap:5px}
+.ltag-rm{cursor:pointer;opacity:.6;font-size:13px}.ltag-rm:hover{opacity:1}
+.tags-hint{font-size:12px;color:var(--muted);align-self:center}
+.laudo-drawer{display:none;border:1px solid var(--border);border-top:none;border-radius:0 0 8px 8px;background:var(--surface);padding:10px}
+.laudo-drawer.open{display:block}
+.lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.lbtn{padding:7px 8px;border:1px solid var(--border);border-radius:8px;font-size:11px;cursor:pointer;text-align:center;background:var(--bg);color:var(--muted);transition:all .15s;font-family:var(--body)}
+.lbtn:hover{border-color:var(--leaf-l);color:var(--leaf)}
+.lbtn.on{background:var(--leaf-p);border-color:var(--leaf-l);color:var(--leaf);font-weight:500}
+
+/* BUTTONS */
+.btn{padding:8px 16px;border-radius:8px;font-size:13px;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--body);transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--bg)}
+.btn-p{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+.btn-p:hover{background:#236845;border-color:#236845}
+.btn-p:disabled{opacity:.4;cursor:not-allowed}
+.btn-sm{padding:5px 11px;font-size:12px}
+.btn-ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn-ghost:hover{background:var(--leaf-p);color:var(--leaf);border-color:transparent}
+.btn-danger{color:#9B2335;border-color:#FED7D7;background:#FFF5F5}
+.btn-danger:hover{background:#FED7D7}
+.brow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* AI OUTPUT */
+.ai-box{background:linear-gradient(135deg,var(--leaf-p) 0%,var(--earth-p) 100%);border:1px solid var(--border);border-radius:var(--rl);padding:1.25rem;margin-top:1.25rem}
+.ai-box-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.ai-badge{font-size:10px;padding:3px 8px;border-radius:20px;background:var(--leaf);color:#fff;font-weight:600;letter-spacing:.05em}
+.ai-text{font-size:13px;line-height:1.9;white-space:pre-wrap;color:var(--text)}
+.ai-text strong{font-weight:600;color:var(--leaf)}
+.ldots{display:flex;gap:5px;align-items:center;color:var(--muted);font-size:13px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--leaf-l);animation:bounce 1.2s infinite}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+
+/* BANCO */
+.fbar{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap}
+.fbar input,.fbar select{flex:1;min-width:130px}
+.pcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:1rem 1.25rem;margin-bottom:10px;cursor:pointer;transition:all .15s}
+.pcard:hover{border-color:var(--leaf-l);box-shadow:0 2px 12px rgba(45,106,79,.08)}
+.pmeta{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.pname{font-family:var(--head);font-size:15px;font-weight:600}
+.pprof{font-size:11px;color:var(--muted);margin-top:2px}
+.badge{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:500}
+.b-age{background:var(--gold-p);color:var(--gold)}
+.b-serie{background:#F3E8FF;color:#6B21A8}
+.b-disc{background:var(--sky-p);color:var(--sky)}
+.pprev{font-size:12px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.5;margin-top:6px}
+.pfoot{display:flex;align-items:center;gap:8px;margin-top:8px}
+.pdate{font-size:11px;color:var(--muted)}
+.pver{font-size:11px;background:var(--leaf-p);color:var(--leaf);padding:2px 8px;border-radius:20px;font-weight:500}
+.ltrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+
+/* DETAIL */
+.back-btn{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:1rem;padding:.4rem .6rem;border-radius:8px;width:fit-content;transition:all .15s}
+.back-btn:hover{background:var(--leaf-p);color:var(--leaf)}
+.dname{font-family:var(--head);font-size:22px;font-weight:600;margin-bottom:.4rem}
+.dmeta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:.75rem}
+.dprof{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);background:var(--earth-p);padding:4px 10px;border-radius:20px}
+
+/* VERSION TABS */
+.vtabs{display:flex;gap:4px;margin-bottom:1rem;flex-wrap:wrap}
+.vtab{padding:5px 12px;border:1px solid var(--border);border-radius:8px;font-size:12px;cursor:pointer;color:var(--muted);transition:all .15s;text-align:center}
+.vtab:hover{border-color:var(--leaf-l);color:var(--leaf)}
+.vtab.active{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+.vtab-date{font-size:10px;opacity:.75;display:block}
+.dbody{font-size:13px;line-height:1.9;white-space:pre-wrap;background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:1.25rem}
+.dbody strong{font-weight:600;color:var(--leaf)}
+
+/* HIST */
+.haluno{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);margin-bottom:10px;overflow:hidden}
+.hhead{display:flex;align-items:center;justify-content:space-between;padding:.85rem 1.25rem;cursor:pointer;transition:background .15s}
+.hhead:hover{background:var(--leaf-p)}
+.hname{font-family:var(--head);font-size:15px;font-weight:600}
+.hcount{font-size:12px;color:var(--muted)}
+.hbody{padding:0 1.25rem 1rem;display:none}
+.hbody.open{display:block}
+.hitem{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);cursor:pointer}
+.hitem:last-child{border-bottom:none}
+.hitem:hover .hitext{color:var(--leaf)}
+.hidot{width:8px;height:8px;border-radius:50%;background:var(--leaf-l);flex-shrink:0}
+.hitext{font-size:13px;flex:1}
+.hidate{font-size:11px;color:var(--muted)}
+
+/* EMPTY */
+.empty{text-align:center;padding:3rem 1rem}
+.ei{font-size:40px;margin-bottom:12px}
+.et{font-family:var(--head);font-size:16px;color:var(--muted);margin-bottom:6px}
+.es{font-size:13px;color:var(--muted)}
+
+.divider{height:1px;background:var(--border);margin:1.25rem 0}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--leaf);color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:500;opacity:0;transform:translateY(8px);transition:all .3s;pointer-events:none;z-index:9999}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.err{background:#C53030}
+
+/* PRINT */
+@media print{
+  .sidebar,.topbar,.brow,.fbar,.nav,.back-btn,.vtabs,.prof-area,.btn{display:none!important}
+  .shell{display:block;height:auto}.main{overflow:visible}.content{overflow:visible;padding:0}
+  .dbody{border:none;padding:0;font-size:14px;line-height:2}.panel{display:block!important}
+  body{background:#fff}
+}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="shell">
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="brand">
+    <div class="brand-row">
+      <div class="brand-icon">🌱</div>
+      <div>
+        <div class="brand-name">Adaptações</div>
+      </div>
+    </div>
+    <div class="brand-sub">Pedagogia Montessori Inclusiva</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-s">Menu</div>
+    <div class="nav-item active" id="nav-gerar" onclick="showPanel('gerar')">
+      <span class="nav-icon">✏️</span> Nova adaptação
+    </div>
+    <div class="nav-item" id="nav-banco" onclick="showPanel('banco')">
+      <span class="nav-icon">📁</span> Banco de propostas
+      <span class="nav-count" id="cnt-banco">0</span>
+    </div>
+    <div class="nav-item" id="nav-hist" onclick="showPanel('hist')">
+      <span class="nav-icon">👤</span> Por aluno
+      <span class="nav-count" id="cnt-alunos">0</span>
+    </div>
+  </nav>
+  <div class="prof-area">
+    <div class="prof-label">Professor(a)</div>
+    <input class="prof-input" id="prof-nome" placeholder="Seu nome..." oninput="saveProfLocal()" />
+    <div class="sync-status">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span id="sync-txt" style="font-size:11px;color:var(--muted)">Conectando...</span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="tb-title">Nova adaptação</div>
+      <div class="topbar-sub" id="tb-sub">Preencha o perfil do aluno para gerar uma proposta com IA</div>
+    </div>
+  </div>
+  <div class="content">
+
+    <!-- GERAR -->
+    <div class="panel active" id="panel-gerar">
+      <div class="card">
+        <div class="card-title">Perfil do aluno</div>
+        <div class="fg">
+          <div class="fgroup"><label>Nome do aluno</label><input id="f-nome" placeholder="Ex: Ana Luiza" /></div>
+          <div class="fgroup"><label>Idade</label><input id="f-idade" type="number" placeholder="Ex: 8" min="2" max="18" /></div>
+          <div class="fgroup">
+            <label>Série / Nível</label>
+            <select id="f-serie">
+              <option value="">Selecione...</option>
+              <option>Berçário (0-2 anos)</option><option>Maternal I (2-3 anos)</option><option>Maternal II (3-4 anos)</option>
+              <option>Pré-escola (4-5 anos)</option><option>1º ano EF</option><option>2º ano EF</option>
+              <option>3º ano EF</option><option>4º ano EF</option><option>5º ano EF</option>
+              <option>6º ano EF</option><option>7º ano EF</option><option>8º ano EF</option><option>9º ano EF</option>
+              <option>1º ano EM</option><option>2º ano EM</option><option>3º ano EM</option>
+            </select>
+          </div>
+          <div class="fgroup"><label>Disciplina</label><input id="f-disc" placeholder="Ex: Matemática, Linguagem..." /></div>
+          <div class="fgroup s2">
+            <label>Laudos e diagnósticos</label>
+            <div class="tags-wrap" id="tags-wrap" onclick="toggleDrawer()">
+              <span class="tags-hint" id="tags-hint">Clique para selecionar...</span>
+            </div>
+            <div class="laudo-drawer" id="laudo-drawer">
+              <div class="lgrid" id="laudo-grid"></div>
+            </div>
+          </div>
+          <div class="fgroup s2"><label>Demandas motoras específicas</label><input id="f-motor" placeholder="Ex: dificuldade de preensão, usa cadeira de rodas..." /></div>
+          <div class="fgroup s2"><label>Atrasos / Defasagens observadas</label><input id="f-atrasos" placeholder="Ex: atraso na leitura, dificuldade com sequências..." /></div>
+          <div class="fgroup s2"><label>Conteúdo ou atividade a adaptar</label><textarea id="f-conteudo" placeholder="Descreva a atividade a ser adaptada..."></textarea></div>
+          <div class="fgroup s2"><label>Pontos fortes e interesses <span style="font-weight:400;text-transform:none;font-size:11px">(opcional)</span></label><input id="f-inter" placeholder="Ex: adora dinossauros, muito visual, gosta de música..." /></div>
+        </div>
+        <div class="brow">
+          <button class="btn btn-p" id="btn-gerar" onclick="gerarAdaptacao()">✨ Gerar adaptação</button>
+          <button class="btn btn-ghost" onclick="limpar()">Limpar</button>
+        </div>
+      </div>
+      <div id="ai-area"></div>
+    </div>
+
+    <!-- BANCO -->
+    <div class="panel" id="panel-banco">
+      <div class="fbar">
+        <input id="fb-q" placeholder="Buscar por aluno ou professor..." oninput="renderBanco()" />
+        <select id="fb-serie" onchange="renderBanco()">
+          <option value="">Todas as séries</option>
+          <option>Berçário (0-2 anos)</option><option>Maternal I (2-3 anos)</option><option>Maternal II (3-4 anos)</option>
+          <option>Pré-escola (4-5 anos)</option><option>1º ano EF</option><option>2º ano EF</option>
+          <option>3º ano EF</option><option>4º ano EF</option><option>5º ano EF</option>
+          <option>6º ano EF</option><option>7º ano EF</option><option>8º ano EF</option><option>9º ano EF</option>
+          <option>1º ano EM</option><option>2º ano EM</option><option>3º ano EM</option>
+        </select>
+        <select id="fb-prof" onchange="renderBanco()">
+          <option value="">Todos os professores</option>
+        </select>
+      </div>
+      <div id="banco-list"></div>
+      <div id="detail-view" style="display:none"></div>
+    </div>
+
+    <!-- HIST -->
+    <div class="panel" id="panel-hist">
+      <div id="hist-list"></div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://wgnrxzoccelzzxwyibwj.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndnbnJ4em9jY2Vsenp4d3lpYndqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5MDIzMDUsImV4cCI6MjA5MjQ3ODMwNX0.gVTkIw9BUtK79LsRtCwUJPla6M3tc3Yv4xh-AouQBpc';
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const LAUDOS = [
+  {id:'tea',label:'TEA',bg:'#DBEAFE',tc:'#1E40AF'},
+  {id:'tdah',label:'TDAH',bg:'#FEF3C7',tc:'#92400E'},
+  {id:'di',label:'D.I.',bg:'#D1FAE5',tc:'#065F46'},
+  {id:'tl',label:'Transt. de Linguagem',bg:'#FCE7F3',tc:'#831843'},
+  {id:'t21',label:'Sínd. de Down (T21)',bg:'#EDE9FE',tc:'#4C1D95'},
+  {id:'ncc',label:'NCC',bg:'#CCFBF1',tc:'#134E4A'},
+  {id:'pc',label:'Paralisia Cerebral',bg:'#FFE4E6',tc:'#9F1239'},
+  {id:'disc',label:'Discalculia',bg:'#FEF3C7',tc:'#78350F'},
+  {id:'dislex',label:'Dislexia',bg:'#DBEAFE',tc:'#1E3A8A'},
+  {id:'disgrafia',label:'Disgrafia',bg:'#D1FAE5',tc:'#064E3B'},
+  {id:'da',label:'Def. Auditiva',bg:'#EDE9FE',tc:'#3730A3'},
+  {id:'dv',label:'Def. Visual',bg:'#E5E7EB',tc:'#374151'},
+  {id:'ansied',label:'Ansiedade',bg:'#FCE7F3',tc:'#9D174D'},
+  {id:'outro',label:'Outro',bg:'#F3F4F6',tc:'#4B5563'},
+];
+
+let selLaudos = [];
+let allAdaptacoes = [];
+let curDetail = null;
+let curVersion = 0;
+// Chave gerenciada pelo Cloudflare Worker
+
+// ─── INIT ───────────────────────────────────────────────
+async function init() {
+  const profSaved = localStorage.getItem('prof_nome');
+  if (profSaved) document.getElementById('prof-nome').value = profSaved;
+  await checkConnection();
+  await loadAll();
+}
+
+async function checkConnection() {
+  setSyncStatus('loading', 'Conectando...');
+  try {
+    const { error } = await db.from('adaptacoes').select('id').limit(1);
+    if (error) throw error;
+    setSyncStatus('ok', 'Conectado ao banco');
+  } catch(e) {
+    setSyncStatus('err', 'Erro de conexão');
+  }
+}
+
+function setSyncStatus(state, txt) {
+  const dot = document.getElementById('sync-dot');
+  const label = document.getElementById('sync-txt');
+  dot.className = 'sync-dot ' + state;
+  label.textContent = txt;
+}
+
+async function loadAll() {
+  try {
+    const { data, error } = await db
+      .from('adaptacoes')
+      .select('*, alunos(*)')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    allAdaptacoes = data || [];
+    updateCounts();
+    populateProfFilter();
+  } catch(e) {
+    toast('Erro ao carregar dados: ' + e.message, true);
+  }
+}
+
+function updateCounts() {
+  document.getElementById('cnt-banco').textContent = allAdaptacoes.length;
+  const alunos = new Set(allAdaptacoes.map(a => a.aluno_id));
+  document.getElementById('cnt-alunos').textContent = alunos.size;
+}
+
+function populateProfFilter() {
+  const sel = document.getElementById('fb-prof');
+  const profs = [...new Set(allAdaptacoes.map(a => a.professor).filter(Boolean))].sort();
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Todos os professores</option>' + profs.map(p => `<option>${p}</option>`).join('');
+  if (cur) sel.value = cur;
+}
+
+// ─── NAV ────────────────────────────────────────────────
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  const titles = {
+    gerar: ['Nova adaptação', 'Preencha o perfil do aluno para gerar uma proposta com IA'],
+    banco: ['Banco de propostas', 'Todas as adaptações salvas no banco compartilhado'],
+    hist:  ['Histórico por aluno', 'Versões de adaptação organizadas por aluno']
+  };
+  document.getElementById('tb-title').textContent = titles[name][0];
+  document.getElementById('tb-sub').textContent = titles[name][1];
+  if (name === 'banco') renderBanco();
+  if (name === 'hist') renderHist();
+}
+
+// ─── LAUDOS ─────────────────────────────────────────────
+function toggleDrawer() {
+  const d = document.getElementById('laudo-drawer');
+  d.classList.toggle('open');
+  if (d.classList.contains('open')) initLaudoGrid();
+}
+function initLaudoGrid() {
+  document.getElementById('laudo-grid').innerHTML = LAUDOS.map(l =>
+    `<div class="lbtn ${selLaudos.includes(l.id) ? 'on' : ''}" onclick="toggleL('${l.id}')">${l.label}</div>`
+  ).join('');
+}
+function toggleL(id) {
+  selLaudos = selLaudos.includes(id) ? selLaudos.filter(x => x !== id) : [...selLaudos, id];
+  renderTagsWrap();
+  initLaudoGrid();
+}
+function renderTagsWrap() {
+  const w = document.getElementById('tags-wrap');
+  if (!selLaudos.length) {
+    w.innerHTML = '<span class="tags-hint">Clique para selecionar...</span>';
+    return;
+  }
+  w.innerHTML = selLaudos.map(id => {
+    const l = LAUDOS.find(x => x.id === id);
+    return `<span class="ltag" style="background:${l.bg};color:${l.tc}">${l.label}<span class="ltag-rm" onclick="event.stopPropagation();toggleL('${id}')">×</span></span>`;
+  }).join('') + '<span class="tags-hint" style="font-size:11px;cursor:pointer" onclick="toggleDrawer()">+ mais</span>';
+}
+
+// ─── GERAR ──────────────────────────────────────────────
+async function gerarAdaptacao() {
+  const nome = v('f-nome'), idade = v('f-idade'), serie = v('f-serie');
+  const disc = v('f-disc'), motor = v('f-motor'), atrasos = v('f-atrasos');
+  const conteudo = v('f-conteudo'), inter = v('f-inter');
+  const prof = v('prof-nome');
+  if (!conteudo) { toast('Descreva o conteúdo a adaptar.', true); return; }
+
+  const lLabels = selLaudos.map(id => LAUDOS.find(l => l.id === id)?.label).filter(Boolean);
+  const btn = document.getElementById('btn-gerar');
+  btn.disabled = true; btn.textContent = 'Gerando...';
+  document.getElementById('ai-area').innerHTML = `<div class="ai-box"><div class="ai-box-head"><span style="font-family:var(--head);font-size:14px;font-weight:600">Elaborando proposta...</span><span class="ai-badge">IA</span></div><div class="ldots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span style="margin-left:6px">Aguarde...</span></div></div>`;
+
+  const prompt = `Você é especialista em educação inclusiva e pedagogia montessoriana. Crie uma proposta de adaptação pedagógica prática e detalhada para:
+
+**Aluno:** ${nome || 'Não informado'}
+**Idade:** ${idade ? idade + ' anos' : 'Não informada'}
+**Série:** ${serie || 'Não informada'}
+**Disciplina:** ${disc || 'Não informada'}
+**Professor(a):** ${prof || 'Não informado'}
+**Laudos/Diagnósticos:** ${lLabels.length ? lLabels.join(', ') : 'Nenhum'}
+**Demandas motoras:** ${motor || 'Nenhuma'}
+**Atrasos/Defasagens:** ${atrasos || 'Nenhum'}
+**Interesses:** ${inter || 'Não informados'}
+**Atividade/Conteúdo:**
+${conteudo}
+
+Elabore com as seguintes seções:
+
+**1. Objetivos adaptados**
+O que esperar deste aluno, considerando seu perfil.
+
+**2. Adaptações metodológicas**
+Como apresentar o conteúdo respeitando as necessidades específicas.
+
+**3. Materiais e recursos concretos**
+Materiais manipuláveis, visuais, tecnologia assistiva, etc.
+
+**4. Estratégias de suporte em sala**
+Como o professor pode apoiar durante a atividade.
+
+**5. Avaliação inclusiva**
+Como avaliar sem comparar com a turma, respeitando o ritmo próprio.
+
+**6. Conexão com princípios montessorianos**
+Como esta adaptação se alinha ao método (autonomia, ambiente preparado, ciclos de 3 anos, trabalho individual).
+
+Seja direto, prático e empático. Use linguagem clara para professores.`;
+
+  try {
+    const res = await fetch('https://silent-dew-737c.bencael-santos.workers.dev', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-opus-4-5', max_tokens: 1500, messages: [{ role: 'user', content: prompt }] })
+    });
+    const data = await res.json();
+    const text = data.content?.map(b => b.text || '').join('') || 'Erro ao gerar.';
+    const payload = { nome, idade, serie, disc, prof, laudos: lLabels, motor, atrasos, conteudo, inter, texto: text };
+    document.getElementById('ai-area').innerHTML = `
+    <div class="ai-box">
+      <div class="ai-box-head">
+        <span style="font-family:var(--head);font-size:14px;font-weight:600">Proposta gerada</span>
+        <span class="ai-badge">IA</span>
+        <div style="margin-left:auto;display:flex;gap:6px">
+          <button class="btn btn-sm btn-p" onclick='salvarProposta(${JSON.stringify(JSON.stringify(payload))})'>💾 Salvar no banco</button>
+          <button class="btn btn-sm" onclick="imprimirTexto('${encodeURIComponent(text)}','${encodeURIComponent(nome||'Aluno')}')">🖨️ Imprimir / PDF</button>
+        </div>
+      </div>
+      <div class="ai-text">${fmt(text)}</div>
+    </div>`;
+  } catch(e) {
+    document.getElementById('ai-area').innerHTML = `<div class="ai-box"><div class="ai-text" style="color:#C53030">Erro: ${e.message}<br><br>Se o erro persistir, tente recarregar a página.</div></div>`;
+  }
+  btn.disabled = false; btn.textContent = '✨ Gerar adaptação';
+}
+
+async function salvarProposta(payloadStr) {
+  const d = JSON.parse(payloadStr);
+  setSyncStatus('loading', 'Salvando...');
+  try {
+    // upsert aluno
+    const { data: alunoData, error: alunoErr } = await db
+      .from('alunos')
+      .upsert({ nome: d.nome || 'Sem nome', idade: d.idade, serie: d.serie, laudos: d.laudos, motor: d.motor, atrasos: d.atrasos, interesses: d.inter }, { onConflict: 'nome' })
+      .select().single();
+    if (alunoErr) throw alunoErr;
+
+    // insert adaptação
+    const { error: adErr } = await db.from('adaptacoes').insert({
+      aluno_id: alunoData.id,
+      aluno_nome: d.nome || 'Sem nome',
+      disciplina: d.disc,
+      professor: d.prof,
+      conteudo: d.conteudo,
+      adaptacao: d.texto,
+    });
+    if (adErr) throw adErr;
+
+    setSyncStatus('ok', 'Salvo com sucesso!');
+    toast('✓ Proposta salva no banco compartilhado!');
+    await loadAll();
+    setTimeout(() => setSyncStatus('ok', 'Conectado ao banco'), 3000);
+  } catch(e) {
+    setSyncStatus('err', 'Erro ao salvar');
+    toast('Erro ao salvar: ' + e.message, true);
+  }
+}
+
+// ─── BANCO ──────────────────────────────────────────────
+function renderBanco() {
+  const q = document.getElementById('fb-q').value.toLowerCase();
+  const serie = document.getElementById('fb-serie').value;
+  const prof = document.getElementById('fb-prof').value;
+  document.getElementById('banco-list').style.display = 'block';
+  document.getElementById('detail-view').style.display = 'none';
+
+  // Group by aluno
+  const byAluno = {};
+  allAdaptacoes.forEach(a => {
+    const matchQ = !q || (a.aluno_nome||'').toLowerCase().includes(q) || (a.professor||'').toLowerCase().includes(q);
+    const matchS = !serie || (a.alunos?.serie||'') === serie;
+    const matchP = !prof || a.professor === prof;
+    if (!matchQ || !matchS || !matchP) return;
+    if (!byAluno[a.aluno_id]) byAluno[a.aluno_id] = { info: a.alunos, versions: [] };
+    byAluno[a.aluno_id].versions.push(a);
+  });
+
+  const grupos = Object.values(byAluno);
+  if (!grupos.length) {
+    document.getElementById('banco-list').innerHTML = `<div class="empty"><div class="ei">📂</div><div class="et">Nenhuma proposta encontrada</div><div class="es">Gere e salve adaptações na aba "Nova adaptação"</div></div>`;
+    return;
+  }
+
+  document.getElementById('banco-list').innerHTML = grupos.map(g => {
+    const info = g.info || {};
+    const last = g.versions[0];
+    const lTags = (info.laudos || []).map(l => { const ld = LAUDOS.find(x => x.label === l); return ld ? `<span class="badge" style="background:${ld.bg};color:${ld.tc}">${l}</span>` : ''; }).join('');
+    const preview = (last.adaptacao || '').substring(0, 140);
+    const date = last.created_at ? new Date(last.created_at).toLocaleDateString('pt-BR') : '';
+    return `<div class="pcard" onclick="showDetail('${info.id}')">
+      <div class="pmeta">
+        <span class="pname">${info.nome || last.aluno_nome}</span>
+        ${info.idade ? `<span class="badge b-age">${info.idade} anos</span>` : ''}
+        ${info.serie ? `<span class="badge b-serie">${info.serie}</span>` : ''}
+        ${last.disciplina ? `<span class="badge b-disc">${last.disciplina}</span>` : ''}
+      </div>
+      ${last.professor ? `<div class="pprof">👩‍🏫 ${last.professor}</div>` : ''}
+      ${lTags ? `<div class="ltrow">${lTags}</div>` : ''}
+      <div class="pprev">${preview}...</div>
+      <div class="pfoot">
+        <span class="pdate">${date}</span>
+        <span class="pver">${g.versions.length} versão${g.versions.length > 1 ? 'ões' : ''}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showDetail(alunoId) {
+  curDetail = alunoId;
+  curVersion = 0;
+  document.getElementById('banco-list').style.display = 'none';
+  renderDetail();
+}
+
+function renderDetail() {
+  const versions = allAdaptacoes.filter(a => a.aluno_id === curDetail).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  if (!versions.length) return;
+  const info = versions[0].alunos || {};
+  const cur = versions[curVersion];
+  const det = document.getElementById('detail-view');
+  det.style.display = 'block';
+
+  const lTags = (info.laudos || []).map(l => { const ld = LAUDOS.find(x => x.label === l); return ld ? `<span class="badge" style="background:${ld.bg};color:${ld.tc}">${l}</span>` : ''; }).join(' ');
+  const vTabs = versions.map((v, i) => {
+    const d = new Date(v.created_at).toLocaleDateString('pt-BR');
+    return `<div class="vtab ${i === curVersion ? 'active' : ''}" onclick="switchVer(${i})">${i === 0 ? 'Mais recente' : 'v' + (versions.length - i)}<span class="vtab-date">${d}</span></div>`;
+  }).join('');
+
+  det.innerHTML = `
+    <div class="back-btn" onclick="voltarBanco()">← Voltar</div>
+    <div class="detail-hero" style="margin-bottom:1.25rem">
+      <div class="dname">${info.nome || cur.aluno_nome}</div>
+      <div class="dmeta">
+        ${info.idade ? `<span class="badge b-age">${info.idade} anos</span>` : ''}
+        ${info.serie ? `<span class="badge b-serie">${info.serie}</span>` : ''}
+        ${cur.disciplina ? `<span class="badge b-disc">${cur.disciplina}</span>` : ''}
+        ${cur.professor ? `<div class="dprof">👩‍🏫 ${cur.professor}</div>` : ''}
+      </div>
+      ${lTags ? `<div class="ltrow">${lTags}</div>` : ''}
+      <div style="font-size:11px;color:var(--muted);margin-top:8px">${versions.length} versão${versions.length > 1 ? 'ões' : ''} salva${versions.length > 1 ? 's' : ''}</div>
+    </div>
+    <div class="divider"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;flex-wrap:wrap;gap:8px">
+      <div class="vtabs">${vTabs}</div>
+      <div class="brow">
+        <button class="btn btn-sm" onclick="imprimirTexto('${encodeURIComponent(cur.adaptacao||'')}','${encodeURIComponent(info.nome||cur.aluno_nome||'')}')">🖨️ Imprimir / PDF</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirAluno('${curDetail}','${encodeURIComponent(info.nome||cur.aluno_nome||'')}')">Excluir aluno</button>
+      </div>
+    </div>
+    <div class="dbody">${fmt(cur.adaptacao || '')}</div>`;
+}
+
+function switchVer(i) { curVersion = i; renderDetail(); }
+function voltarBanco() {
+  document.getElementById('detail-view').style.display = 'none';
+  document.getElementById('banco-list').style.display = 'block';
+}
+
+async function excluirAluno(alunoId, nomeEnc) {
+  const nome = decodeURIComponent(nomeEnc);
+  if (!confirm(`Excluir todas as adaptações de ${nome}? Esta ação não pode ser desfeita.`)) return;
+  try {
+    const { error } = await db.from('alunos').delete().eq('id', alunoId);
+    if (error) throw error;
+    toast('Aluno removido do banco.');
+    await loadAll();
+    voltarBanco();
+    renderBanco();
+  } catch(e) { toast('Erro ao excluir: ' + e.message, true); }
+}
+
+// ─── HIST ────────────────────────────────────────────────
+function renderHist() {
+  const byAluno = {};
+  allAdaptacoes.forEach(a => {
+    if (!byAluno[a.aluno_id]) byAluno[a.aluno_id] = { info: a.alunos, versions: [] };
+    byAluno[a.aluno_id].versions.push(a);
+  });
+  const grupos = Object.values(byAluno).sort((a, b) => (a.info?.nome || '').localeCompare(b.info?.nome || ''));
+  const list = document.getElementById('hist-list');
+  if (!grupos.length) { list.innerHTML = `<div class="empty"><div class="ei">👤</div><div class="et">Nenhum aluno cadastrado</div><div class="es">Adaptações salvas aparecerão aqui agrupadas por aluno</div></div>`; return; }
+  list.innerHTML = grupos.map((g, idx) => {
+    const info = g.info || {};
+    return `<div class="haluno">
+      <div class="hhead" onclick="toggleHist(${idx})">
+        <div>
+          <div class="hname">${info.nome || 'Aluno'}</div>
+          <div class="hcount">${g.versions.length} adaptação${g.versions.length > 1 ? 'ões' : ''} · ${info.serie || 'série não informada'}</div>
+        </div>
+        <span style="color:var(--muted);font-size:18px" id="harr-${idx}">▸</span>
+      </div>
+      <div class="hbody" id="hbody-${idx}">
+        ${g.versions.map((v, vi) => {
+          const d = new Date(v.created_at).toLocaleDateString('pt-BR');
+          const h = new Date(v.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+          return `<div class="hitem" onclick="goDetail('${info.id}',${vi})">
+            <div class="hidot"></div>
+            <div class="hitext">${v.disciplina || 'Adaptação'} — ${(v.conteudo || '').substring(0, 55)}...</div>
+            <div class="hidate">${d} ${h}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleHist(idx) {
+  const b = document.getElementById('hbody-' + idx);
+  const a = document.getElementById('harr-' + idx);
+  b.classList.toggle('open');
+  a.textContent = b.classList.contains('open') ? '▾' : '▸';
+}
+
+function goDetail(alunoId, vi) {
+  showPanel('banco');
+  setTimeout(() => { showDetail(alunoId); switchVer(vi); }, 100);
+}
+
+// ─── PRINT ───────────────────────────────────────────────
+function imprimirTexto(textEnc, nomeEnc) {
+  const text = decodeURIComponent(textEnc);
+  const nome = decodeURIComponent(nomeEnc);
+  const w = window.open('', '_blank');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Adaptação - ${nome}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body{font-family:'DM Sans',sans-serif;max-width:720px;margin:2rem auto;padding:1rem 2rem;font-size:14px;line-height:2;color:#1a1a1a}
+    h1{font-family:'Lora',serif;font-size:22px;margin-bottom:.25rem;color:#2D6A4F}
+    .meta{color:#6B6B6B;font-size:12px;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid #E0D9D0}
+    strong{color:#2D6A4F;font-weight:600}
+    @media print{body{margin:1.5cm 2cm}}
+  </style></head>
+  <body>
+    <h1>Proposta de Adaptação Pedagógica</h1>
+    <div class="meta">Aluno: <strong>${nome}</strong> · Gerado em ${new Date().toLocaleDateString('pt-BR')}</div>
+    <div>${fmt(text).replace(/\n/g, '<br>')}</div>
+  </body></html>`);
+  w.document.close(); w.focus(); w.print();
+}
+
+// ─── UTILS ───────────────────────────────────────────────
+function v(id) { return document.getElementById(id)?.value?.trim() || ''; }
+function fmt(t) { return (t || '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
+function saveProfLocal() { localStorage.setItem('prof_nome', document.getElementById('prof-nome').value); }
+function limpar() {
+  ['f-nome','f-idade','f-disc','f-motor','f-atrasos','f-conteudo','f-inter'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  document.getElementById('f-serie').value = '';
+  selLaudos = []; renderTagsWrap();
+  document.getElementById('ai-area').innerHTML = '';
+}
+function toast(msg, err = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (err ? ' err' : '') + ' show';
+  setTimeout(() => t.className = 'toast', 3500);
+}
+
+init();
+</script>
+</body>
+</html>
